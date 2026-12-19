@@ -371,7 +371,7 @@ async def close_ticket_from_web(channel_id: int, staff_name: str, reason: str = 
     mock_closer = MockMember(staff_name)
     await close_and_log_ticket(channel, mock_closer, reason)
 
-async def claim_ticket_from_web(channel_id: int, staff_name: str, staff_id: str = None):
+async def claim_ticket_from_web(channel_id: int, staff_name: str):
     channel = bot.get_channel(channel_id)
     if not channel:
         try:
@@ -389,14 +389,6 @@ async def claim_ticket_from_web(channel_id: int, staff_name: str, staff_id: str 
     if trial_role: await channel.set_permissions(trial_role, read_messages=True, send_messages=False)
     if lead_role: await channel.set_permissions(lead_role, read_messages=True, send_messages=True)
     if supervisor_role: await channel.set_permissions(supervisor_role, read_messages=True, send_messages=True)
-
-    if staff_id:
-        try:
-            member = await channel.guild.fetch_member(int(staff_id))
-            if member:
-                await channel.set_permissions(member, read_messages=True, send_messages=True, attach_files=True)
-        except Exception as e:
-            print(f"[Web Claim Warning] Could not set member permissions for {staff_id}: {e}")
 
     try:
         async for msg in channel.history(limit=10, oldest_first=True):
@@ -435,9 +427,8 @@ def http_claim_ticket():
     data = request.json or {}
     channel_id = int(data.get("channelId", 0))
     staff_name = data.get("staffName", "Staff Member")
-    staff_id = data.get("staffDiscordId", None)
     
-    asyncio.run_coroutine_threadsafe(claim_ticket_from_web(channel_id, staff_name, staff_id), bot.loop)
+    asyncio.run_coroutine_threadsafe(claim_ticket_from_web(channel_id, staff_name), bot.loop)
     return jsonify({"success": True}), 200
 
 # Web-to-Bot Command Execution Endpoint
